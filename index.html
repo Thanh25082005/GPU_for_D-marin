@@ -1,0 +1,225 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>D-Marin · Mô phỏng bộ nhớ GPU</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#142e43;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1080px;margin:auto;padding:34px 22px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{color:#166865;font-weight:750;letter-spacing:1.6px;font-size:12px}button{font:inherit;letter-spacing:0;color:#17475c;padding:9px 15px;border-radius:9px;border:1px solid #cbd8df;background:white;cursor:pointer}h1{font-size:clamp(25px,4vw,38px);letter-spacing:-1px;margin:22px 0 4px}p{margin:0;color:#51677a}section{display:grid;grid-template-columns:1fr 1.14fr;gap:18px;margin:24px 0 18px}article,details{background:white;border:1px solid #dce4eb;border-radius:19px;padding:24px;min-width:0}h2{font-size:18px;margin:0 0 18px}label{font-weight:620}output{color:#006d60;background:#e1f7ef;padding:5px 10px;border-radius:7px;font-weight:750}input[type=range]{width:100%;margin:18px 0 5px;accent-color:#058876;cursor:pointer;height:20px}.ends,small{font-size:13px;color:#5d7182}.ctrl+.ctrl{margin-top:23px;padding-top:20px;border-top:1px solid #e8edf1}.hero{background:#102e43;color:white;border:0}.hero p,.hero small{color:#bfd1df}.big{font-size:clamp(34px,5vw,49px);font-weight:730;letter-spacing:-1.5px;color:#78eed0;line-height:1.3;margin:5px 0}.bar{display:flex;height:18px;border-radius:6px;overflow:hidden;background:#38566d;margin:23px 0 14px}.part{margin:8px 0;font-size:14px}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}.jet{border-top:1px solid #406072;margin-top:19px;padding-top:16px}.jet b{display:block;margin:5px 0}.foot{margin:15px 0}.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.fields label{font-size:13px}input[type=number]{width:100%;padding:9px;border:1px solid #bfd0dc;border-radius:7px;font:inherit;color:inherit;margin-top:6px}summary{font-weight:650;cursor:pointer}details p{font-size:14px;margin:10px 0}.cap{font-size:12px;letter-spacing:1.4px;font-weight:700;color:#bdd4dc}.badge{display:inline-block;color:#b9f5e6;background:#204958;padding:5px 10px;border-radius:7px;font-size:13px;margin-top:10px}article.foot{padding:18px 23px}.foot b{color:#006e62} @media(max-width:740px){section{grid-template-columns:1fr}main{padding:20px 12px}article,details{padding:19px}.fields{grid-template-columns:1fr 1fr}.part{font-size:13px}}
+.flag{display:inline-block;border-radius:7px;padding:4px 10px;font-size:13px;font-weight:800;white-space:nowrap;color:#844900;background:#fff0ca}.flag.pass{color:#065b40;background:#c4f6de}.flag.fail{color:#a3202e;background:#ffe0e2}#verdict{margin-top:20px;background:white;border:1px solid #dce4eb;border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:14px}#verdict p{font-size:14px}.foot .row{flex-wrap:wrap}.foot p{margin-top:8px}.foot input[type=number]{max-width:170px;margin:0}.bench{padding:13px 0;border-bottom:1px solid #dde6ec}.jet .row{flex-wrap:wrap} @media(max-width:500px){#verdict{align-items:start;flex-direction:column;gap:6px}}
+
+.alloc{margin:16px 0}.alloc .row{flex-wrap:wrap}.alloc h2{margin:0}.alloc p{font-size:14px;margin:9px 0}.opts,.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:16px 0}.cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+select{display:block;font:inherit;padding:10px;background:white;color:inherit;border:1px solid #beced8;border-radius:9px;width:100%;margin-top:6px}.card{background:#f4f7fa;padding:13px;border-radius:10px;border-top:4px solid var(--c);min-width:0}.card strong{font-size:15px}.card label,.opts label{font-size:13px}.card label{display:block;margin-top:9px}.card input[type=number]{margin-top:3px;background:white}.card input:disabled{background:#e7edf2;color:#617285}.card .flag{margin-top:9px;font-size:12px}.alloc .bar{height:12px;margin:5px 0 12px;background:#eef3f6}.alloc small{display:block}.alloc input[type=checkbox]{accent-color:#078372}.card b{display:block;margin:7px 0}.alloc [hidden]{display:none}.alloc #issue{color:#ab2635} @media(max-width:850px){.cards{grid-template-columns:1fr 1fr}}@media(max-width:600px){.opts{grid-template-columns:1fr}.card{padding:9px}.cards{gap:7px}.card strong{font-size:13px}}
+ 
+:root{--ink:#0e273f;--sea:#007e73;--line:#d7e3ed}
+body{background:radial-gradient(ellipse at top left,#dff4f1,transparent 38rem),#f2f6fa;color:var(--ink);min-height:100vh}
+main{max-width:1150px;padding:24px 28px 50px}header{padding-bottom:19px;border-bottom:1px solid #c9dee2}header span{display:flex;align-items:center;gap:12px}header svg{width:38px;height:38px;border-radius:11px;background:#073b49;padding:6px}
+button,select,input,article,.card,.flag{transition:box-shadow .2s,background-color .2s,border-color .2s,transform .2s}
+button{display:flex;align-items:center;gap:7px;font-weight:650;font-size:13px;box-shadow:0 2px 4px #15375808}button:hover{background:#e6faf5;border-color:#6dc6b4;transform:translateY(-1px)}button:active{transform:scale(.97)}
+h1{font-size:clamp(26px,3.3vw,38px);letter-spacing:-1.1px;line-height:1.22;margin:24px 0 8px}
+article,details,#verdict{box-shadow:0 6px 20px #18374a07,0 1px 3px #18374a05;border-radius:17px}
+#verdict{border-left:4px solid #d6a449;margin-top:18px}#verdict:has(.pass){border-left-color:#0c9b7b}#verdict:has(.fail){border-left-color:#df5864}
+section{margin-top:18px;grid-template-columns:1fr 1.05fr}
+h2{font-size:19px;letter-spacing:-.45px}h2 i{display:inline-block;font:700 12px/26px ui-monospace,monospace;letter-spacing:0;vertical-align:2px;color:#0b796a;background:#ddf6f1;width:29px;text-align:center;margin-right:9px;border-radius:8px}
+.ctrl{position:relative}.ctrl label{display:flex;align-items:center;gap:7px;cursor:help}.ctrl label:after{content:'i';font:600 11px/15px Georgia;text-align:center;border:1px solid #a0b1bd;border-radius:50%;color:#5d7585;width:15px;height:15px}
+output{font:700 15px/1.5 ui-monospace,monospace;letter-spacing:-.3px;border:1px solid #c4eee5}
+input[type=range]{appearance:none;-webkit-appearance:none;height:24px;background:linear-gradient(to right,#0d9e90 var(--fill),#dce6ef var(--fill)) no-repeat center/100% 7px;border:0;margin:12px 0 3px;cursor:ew-resize}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border-radius:50%;background:white;border:5px solid #058a7b;box-shadow:0 1px 6px #063e4840;transition:.18s}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:white;border:5px solid #058a7b}
+input[type=range]:is(:hover,:focus)::-webkit-slider-thumb{box-shadow:0 0 0 6px #11aa9224;transform:scale(1.09)}
+:focus-visible{outline:3px solid #459be3;outline-offset:4px}
+.hero{background:radial-gradient(ellipse at 105% -10%,#13695f 0,transparent 55%),linear-gradient(128deg,#102f47,#0b2035);box-shadow:0 10px 22px #142e4320;position:relative;isolation:isolate}
+.hero:before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(#ffffff40 1px,transparent 1.3px) right top/13px 13px;mask-image:radial-gradient(ellipse at right top,black,transparent 57%);pointer-events:none;z-index:-1}
+.big{letter-spacing:-2px;line-height:1.19;margin:8px 0}.hero .part{padding:2px 0;cursor:help}.bar,.alloc .bar{height:17px;gap:0;border-radius:6px;overflow:visible;background:transparent}.bar>div{cursor:help;box-shadow:inset -1px 0 #ffffff61;transition:transform .16s,filter .16s;position:relative}.bar>div:first-child{border-radius:6px 0 0 6px}.bar>div:last-child{border-radius:0 6px 6px 0}.bar>div:is(:hover,:focus-visible){transform:scaleY(1.35);filter:brightness(1.09);z-index:1}
+#bars{margin:21px 0;padding:16px;background:#f4f8fb;border-radius:12px}#bars small{font-weight:650;margin-bottom:8px}#tb{margin-bottom:0}
+.card{border:1px solid #dae5ed;border-top:4px solid var(--c);padding:15px;background:#fbfcfe;border-radius:13px}
+.card:hover,.card:focus-within{box-shadow:0 9px 21px #102e4312;transform:translateY(-3px);border-color:var(--c)}.card small{margin:5px 0}.card b{color:var(--c);font-size:14px}.card strong{font-size:16px}
+input[type=number]:focus,select:focus{border-color:#079a85;box-shadow:0 0 0 3px #079a8515}select{cursor:pointer}
+#tip{position:fixed;left:0;top:0;z-index:50;background:#081f32;color:#f9ffff;border:1px solid #3a6075;border-radius:13px;box-shadow:0 9px 32px #00152838;width:min(296px,calc(100vw - 24px));padding:13px 15px;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .13s,transform .13s,visibility .13s;font-size:13px}
+#tip.show{transform:none;opacity:1;visibility:visible}#tip b{display:block;font-size:15px;line-height:1.4;color:#86efda;margin-bottom:5px}#tip span{color:#e2ebf2}#tip em{display:block;font:600 12px/1.5 system-ui;border-top:1px solid #305268;margin-top:9px;padding-top:7px;color:#ffe1a9}#tip em:empty{display:none}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}}@keyframes pulse{from{transform:scale(.95);opacity:.65}}
+section,.alloc,#verdict{animation:rise .42s ease-out both}.alloc{animation-delay:.08s}.pulse{animation:pulse .22s ease-out}
+@media(max-width:740px){section{grid-template-columns:1fr}main{padding:18px 13px}header{letter-spacing:1px}header span{gap:7px}header button{padding:8px 10px}.card{padding:11px}.card strong{font-size:14px}.card b{font-size:13px;overflow-wrap:anywhere}.ctrl label{font-size:14px}article,details{padding:17px}#bars{padding:12px}.ctrl+.ctrl{margin-top:17px;padding-top:16px}}
+@media(max-width:355px){.cards{grid-template-columns:1fr}header{font-size:10px}}
+/* redesign: không viền, không nền tối, chữ tối giản (giải thích nằm trong tooltip) */
+article,details,#verdict,.card,.hero,output,button,input[type=number],select,#tip{border:0}
+.ctrl+.ctrl{border-top:0}.jet{border-top:0}.bench{border-bottom:0}
+input[type=number],select{background:#eef3f7}.card input[type=number]{background:white}button{background:#e3f5f1}
+.card{background:color-mix(in srgb,var(--c) 7%,white)}.card strong:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:7px}
+.hero{background:linear-gradient(135deg,#dcf7ef,#fff 75%);color:var(--ink);box-shadow:0 6px 20px #18374a0d}.hero:before{display:none}.hero p,.hero small{color:#51677a}.cap{color:#0b796a}.big{color:#0a6f63}
+.jet{background:white;border-radius:12px;padding:14px 16px;margin-top:16px}
+#tip{background:white;color:var(--ink);box-shadow:0 10px 30px #0e273f2e}#tip b{color:#0a6f63}#tip span{color:#3c566b}#tip em{border-top:0;color:#9a5b00}
+[data-head]{cursor:help}:is(h2,summary,strong,#sharedL)[data-head]:after,.ctrl label:after{content:'i';display:inline-block;font:600 11px/16px Georgia;text-align:center;border:0;border-radius:50%;background:#dbe7ee;color:#4d6878;width:16px;height:16px;margin-left:7px;vertical-align:1px}
+.hint{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:12px 16px;border-radius:12px;background:#d4f7ec;color:#006b5f;font-weight:800;font-size:18px}.hint span{animation:nudge 1.2s ease-in-out infinite alternate}@keyframes nudge{to{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+</style>
+<main>
+<h1>Mô phỏng cấu hình GPU</h1>
+<div id="verdict" role="status"><span id="overall"></span><strong id="vt" tabindex="0" data-head="Kết luận · Jetson 32 GB">Jetson 32 GB</strong></div><section><article><h2><i>01</i>Cấu hình model</h2>
+<p class="hint"><span aria-hidden="true">⇆</span>Kéo thanh để mô phỏng GPU cần có</p>
+<div class="ctrl"><div class="row"><label for="fmt">Kiểu trọng số</label><output id="fo"></output></div><input id="fmt" type="range" min="0" max="5" value="4"><div class="row ends"><span>INT4</span><span>FP32</span></div></div>
+<div class="ctrl"><div class="row"><label for="par">Số tham số</label><output id="po"></output></div><input id="par" type="range" min="0" value="0"><div class="row ends"><span>10M</span><span>200B</span></div></div>
+<div class="ctrl"><div class="row"><label for="batch">Batch size</label><output id="bo"></output></div><input id="batch" type="range" min="1" max="64" value="1"><div class="row ends"><span>1</span><span>64</span></div></div>
+</article>
+<article class="hero" aria-live="polite"><div class="cap">VRAM CẦN CÓ</div><div class="big" id="total"></div><p id="tier"></p><div class="bar" id="bar"></div><div id="parts"></div>
+<div class="jet"><div class="row"><strong id="jt" tabindex="0" data-head="Bộ nhớ Jetson · 32 GB">Jetson 32 GB</strong><span id="memory"></span></div><b id="status"></b></div></article></section>
+<article class="alloc"><div class="row"><h2 tabindex="0" data-head="Phân bổ cho 4 tác vụ" data-info="Chia tổng số tham số và ngân sách thời gian một lượt tàu trên mỗi Jetson. Chọn hai cách chia độc lập để thấy tác vụ nào vượt giới hạn." data-extra="Thời gian mẫu theo mục 4.2.13.2 D-Marin, cộng tuần tự. Đổi tỷ lệ không làm model nhanh hơn: thay số mẫu bằng số đo thực tế."><i>02</i>Phân bổ 4 tác vụ</h2><span id="stage"></span></div>
+<div class="opts"><label>Phân bổ tham số<select id="pm"><option value="base">Theo kích thước mẫu</option><option value="equal">Chia đều nhóm có trọng số</option><option value="custom">Tự nhập hệ số</option></select></label>
+<label>Phân bổ thời gian<select id="tm"><option value="base">Theo tải tham chiếu</option><option value="equal">Chia đều các tác vụ</option><option value="custom">Tự nhập hệ số</option></select></label></div>
+<label id="sharedL" data-head="Dùng chung DINOv3"><input type="checkbox" id="shared" checked> Gộp Classification vào Visual Re-ID</label>
+<div class="opts"><label>Giới hạn mỗi lượt (ms)<input id="goal" type="number" step="any" min="0.001" max="1000000" value="1500"></label><label>Tác vụ khác (ms/lượt)<input id="extra" type="number" min="0" max="1000000" step="any" value="145"></label></div>
+<p id="issue" role="alert"></p>
+<div id="bars"><small id="ph"></small><div class="bar" id="pb"></div><small id="th"></small><div class="bar" id="tb"></div></div>
+<div class="cards"><div class="card" style="--c:#0a9483"><strong>OCR</strong><small id="dev0">GPU</small><b id="params0"></b><small id="mem0"></small>
+<label id="pr0" hidden>Hệ số tham số<input id="prn0" type="number" min="0" max="1000000" step="any" value="45"></label>
+<label id="tr0" hidden>Hệ số thời gian<input id="trn0" type="number" min="0" max="1000000" step="any" value="535"></label>
+<label>Thời gian (ms/lượt)<input id="lat0" type="number" min="0" max="1000000" step="any" value="535"></label><small id="limit0"></small><span id="check0"></span></div><div class="card" style="--c:#4175cb"><strong>Visual Re-ID</strong><small id="dev1">GPU</small><b id="params1"></b><small id="mem1"></small>
+<label id="pr1" hidden>Hệ số tham số<input id="prn1" type="number" min="0" max="1000000" step="any" value="86"></label>
+<label id="tr1" hidden>Hệ số thời gian<input id="trn1" type="number" min="0" max="1000000" step="any" value="220"></label>
+<label>Thời gian (ms/lượt)<input id="lat1" type="number" min="0" max="1000000" step="any" value="220"></label><small id="limit1"></small><span id="check1"></span></div><div class="card" style="--c:#d18618"><strong>Geometry</strong><small id="dev2">CPU</small><b id="params2"></b><small id="mem2"></small>
+<label id="pr2" hidden>Hệ số tham số<input id="prn2" type="number" min="0" max="1000000" step="any" value="0"></label>
+<label id="tr2" hidden>Hệ số thời gian<input id="trn2" type="number" min="0" max="1000000" step="any" value="5"></label>
+<label>Thời gian (ms/lượt)<input id="lat2" type="number" min="0" max="1000000" step="any" value="5"></label><small id="limit2"></small><span id="check2"></span></div><div class="card" style="--c:#9853bf"><strong>Classification</strong><small id="dev3">GPU</small><b id="params3"></b><small id="mem3"></small>
+<label id="pr3" hidden>Hệ số tham số<input id="prn3" type="number" min="0" max="1000000" step="any" value="1"></label>
+<label id="tr3" hidden>Hệ số thời gian<input id="trn3" type="number" min="0" max="1000000" step="any" value="10"></label>
+<label>Thời gian (ms/lượt)<input id="lat3" type="number" min="0" max="1000000" step="any" value="0"></label><small id="limit3"></small><span id="check3"></span></div></div>
+<div class="row"><strong id="sum" tabindex="0" data-head="Tổng thời gian mỗi lượt"></strong><button id="ref">↻ Số mẫu</button></div></article><article class="foot"><div class="row"><strong id="fh" tabindex="0" data-head="Luồng liên tục · 3 camera × 10 FPS" data-extra="Đây là thông lượng trung bình. Cần đo thêm độ trễ từng ảnh, thời gian gom batch và khung hình bị mất.">03　Tốc độ · 30 ảnh/giây</strong><span id="throughput"></span></div><div class="row bench"><label for="ms">Đo được (ms/batch)</label><input id="ms" type="number" min="0" step="any" placeholder="Nhập số đo"></div><p id="rate" aria-live="polite"></p></article>
+<details><summary data-head="Giả định và cách tính" data-info="VRAM = (trọng số + workspace + batch × bộ nhớ mỗi mẫu) / (1 − dự phòng). Trọng số = tỷ tham số × bit / 8 (GB). Jetson cộng thêm bộ nhớ hệ thống trước khi chia." data-extra="Số mặc định chỉ là minh họa, hãy thay bằng benchmark. Mức GPU chọn trong dãy 4…192 GB.">Giả định</summary>
+<div class="fields"><label data-head="Workspace cố định" data-info="Engine, metadata lượng tử hóa, lớp giữ độ chính xác cao, Detection, Tracking và model ngoài bốn nhóm.">Workspace (GB)<input id="fixed" type="number" min="0" max="10000" step="any" value="2"></label><label data-head="Bộ nhớ mỗi mẫu" data-info="Activation và KV cache mỗi mẫu cho cả pipeline, đo ở độ phân giải thực tế.">Mỗi mẫu (GB)<input id="sample" type="number" min="0" max="10000" step="any" value="0.5"></label><label data-head="Dự phòng" data-info="Phần trăm tổng VRAM để trống cho tải tăng và sai số ước tính.">Dự phòng (%)<input id="pct" type="number" min="0" max="90" step="any" value="15"></label><label data-head="Hệ thống Jetson" data-info="Hệ điều hành, video và dịch vụ chạy trên Jetson.">Hệ thống (GB)<input id="os" type="number" min="0" max="10000" step="any" value="6"></label></div>
+<p id="warn" role="alert"></p></details>
+</main><div role="tooltip" id="tip"><b id="tipHead"></b><span id="tipText"></span><em id="tipExtra"></em></div>
+<script>
+const $=id=>document.getElementById(id), formats=['INT4','INT8','FP8','BF16','FP16','FP32'],bits=[4,8,8,16,16,32],sizes=[.01,.02,.03,.05,.086,.1,.15,.2,.3,.4,.5,.6,.7,.8,.9,1,1.5,2,3,4,5,6,7,8,9,10,11,12,13,14,16,18,20,22,24,27,30,32,33,35,40,48,55,60,65,70,72,80,90,100,110,120,150,180,200];
+$('par').max=sizes.length-1;$('par').defaultValue=sizes.indexOf(8);
+const n=v=>Number(v.toFixed(3)).toLocaleString('vi-VN'),put=(id,s)=>$(id).textContent=s,tip=(id,s)=>$(id).dataset.info=s;
+function segment(c,f,label,info,extra){
+ let head=label+' · '+n(f*100)+'%';
+ return '<div tabindex="0" role="img" aria-label="'+head+' '+info+' '+extra+'" data-head="'+head+'" data-info="'+info+'" data-extra="'+extra+'" style="width:'+f*100+'%;background:'+c+'"></div>'
+}
+function flag(id,v){
+ $(id).className='flag '+(v===null?'':v?'pass':'fail');
+ put(id,v===null?'Chưa kiểm tra':v?'✓ PASS':'✕ FAIL')
+}
+const idx=[0,1,2,3],colors=['#0a9483','#4175cb','#d18618','#9853bf'];
+function ref(){
+ idx.forEach(i=>$('lat'+i).value=[535,220,5,$('shared').checked?0:10][i]);$('extra').value=145
+}
+function allocation(p,w){
+ let shared=$('shared').checked,pm=$('pm').value,tm=$('tm').value;
+ let g=+$('goal').value,e=+$('extra').value,budget=g-e,inputs=['goal','extra'],P=[],T=[],L=[];
+ tip('sharedL','Geometry dùng CPU, không nhận tham số mạng. '+(shared?'Visual và Classification tính chung một lần. Chia đều sẽ có 2 nhóm trọng số và 3 nhóm thời gian.':'Classification chạy riêng. Chia đều sẽ có 3 nhóm trọng số và 4 nhóm thời gian. Mẫu riêng 10 ms là giả định bổ sung.')+' Tỷ lệ mẫu theo thứ tự OCR, Visual, Geometry, Classification là '+(shared?'45 / 86 / 0 / 0 và 535 / 220 / 5 / 0.':'45 / 86 / 0 / 1 và 535 / 220 / 5 / 10.')+' Hệ số tự nhập được chuẩn hóa về 100%.');
+ put('dev3',shared?'GPU · gộp với Visual':'GPU · độc lập');
+ for(let i of idx){
+ let merged=shared&&i===3,learn=i!==2&&!merged;
+ $('pr'+i).hidden=pm!=='custom'||!learn;$('tr'+i).hidden=tm!=='custom'||merged;
+ $('lat'+i).disabled=merged;
+ if(learn&&pm==='custom')inputs.push('prn'+i);
+ if(!merged)inputs.push('lat'+i);
+ if(!merged&&tm==='custom')inputs.push('trn'+i);
+ P.push(!learn?0:pm==='custom'?+$('prn'+i).value:pm==='equal'?1:[45,86,0,1][i]);
+ T.push(merged?0:tm==='custom'?+$('trn'+i).value:tm==='equal'?1:[535,220,5,10][i]);
+ L.push(merged?0:+$('lat'+i).value)
+ }
+ let sum=a=>a.reduce((x,y)=>x+y,0),ps=sum(P),ts=sum(T),bad=inputs.some(k=>$(k).value===''||!$(k).validity.valid)||budget<=0||!ps||!ts||idx.some(i=>!(shared&&i===3)&&(!T[i]||!L[i]||(i!==2&&!P[i])));
+ $('bars').hidden=!!bad;put('issue',bad?'Cần số dương; tác vụ khác < giới hạn lượt.':'');
+ if(bad){for(let i of idx){for(let k of ['params','mem','limit','check'])$(k+i).hidden=true}put('sum','');tip('sum','');flag('stage',null);return null}
+ let draw=(id,a,total)=>$(id).innerHTML=a.map((v,i)=>v?segment(colors[i],v/total,['OCR','Visual Re-ID','Geometry','Classification'][i],id==='pb'?n(p*1000*v/total)+' triệu tham số · '+n(w*v/total)+' GB trọng số':n(budget*v/total)+' ms được chia · '+n(L[i])+' ms dự kiến',id==='pb'?'Tỷ lệ tham số, không phải mức dùng GPU.':(L[i]>budget*v/total+1e-8?'Vượt ':'Còn ')+n(Math.abs(L[i]-budget*v/total))+' ms trong phần được chia.'):'').join('');
+ draw('pb',P,ps);draw('tb',T,ts);put('ph','Trọng số · '+n(w)+' GB');put('th','Thời gian · '+n(budget)+' ms');
+ let over=[];
+ for(let i of idx){
+ let merged=shared&&i===3,frac=P[i]/ps,ms=T[i]*budget/ts;
+ for(let k of ['params','mem','limit','check'])$(k+i).hidden=false;
+ put('params'+i,merged?'Đã gộp':i===2?'0 tham số':n(p*1000*frac)+'M · '+n(frac*100)+'%');
+ put('mem'+i,merged?'Tính trong Visual':i===2?'Không có trọng số':n(w*frac)+' GB trọng số');
+ put('limit'+i,merged?'Theo Visual':'Hạn mức '+n(ms)+' ms');
+ if(merged){$('check'+i).hidden=true;continue}
+ let ok=L[i]<=ms+1e-8;flag('check'+i,ok);if(!ok)over.push(['OCR','Visual','Geometry','Classification'][i]+' vượt '+n(L[i]-ms)+' ms')
+ }
+ let total=sum(L)+e,ok=total<=g+1e-8;flag('stage',ok);
+ put('sum',n(total)+' / '+n(g)+' ms mỗi lượt · '+(ok?'còn ':'vượt ')+n(Math.abs(g-total))+' ms');
+ tip('sum',over.length?over.join(' · ')+(ok?'. Có thể bù từ nhóm còn dư.':'. Cần giảm thời gian xử lý thực tế.'):'Tất cả tác vụ nằm trong phần thời gian được chia.');
+ return ok
+}
+function render(){
+let stage=allocation(sizes[$('par').value],sizes[$('par').value]*bits[$('fmt').value]/8);
+let f=+$('fmt').value,p=sizes[$('par').value],b=+$('batch').value,k=bits[f],w=p*k/8;
+put('fo',formats[f]);put('po',p<1?n(p*1000)+'M':n(p)+'B');put('bo',b);
+for(let id of ['fmt','par','batch']){
+ let el=$(id);el.style.setProperty('--fill',100*(el.value-el.min)/(el.max-el.min)+'%');
+}
+for(let id of ['fmt','par','batch'])$(id).setAttribute('aria-valuetext',$(({fmt:'fo',par:'po',batch:'bo'})[id]).textContent);
+let fields=['fixed','sample','pct','os'].map($);
+let bad=fields.some(e=>e.value===''||!e.validity.valid);
+put('warn',bad?'Hãy nhập số không âm, dự phòng từ 0 đến 90%. Kết quả tạm ẩn.':'');
+document.querySelector('.hero').hidden=bad;document.querySelector('.foot').hidden=bad;if(bad){flag('overall',null);tip('vt','Kiểm tra lại các giá trị trong phần giả định.');return}
+let [a,m,r,o]=fields.map(e=>+e.value);r/=100;
+let raw=w+a+m*b,t=raw/(1-r),j=(raw+o)/(1-r),tier=[4,6,8,12,16,24,32,40,48,64,80,96,128,141,192].find(v=>v>=t-1e-9);
+put('total',n(Math.ceil(t*100-1e-8)/100)+' GB');put('tier',tier?'GPU tối thiểu · '+tier+' GB':'Vượt 192 GB');
+let list=[['Trọng số',w,'#2cc6a3'],['Workspace',a,'#5b9cf0'],['Batch '+b+' mẫu',b*m,'#f5a540'],['Dự phòng',t-raw,'#9b86f0']];
+let hints=['Dung lượng lưu các tham số, mỗi batch dùng chung một bản trọng số.','Bộ nhớ làm việc cố định của engine và các phần được khai báo thêm.','Bộ nhớ tạm của batch, tính bằng '+b+' × '+n(m)+' GB.','Khoảng trống dự phòng cho tải tăng và sai số ước tính.'];
+$('bar').innerHTML=list.map(([l,v,c],i)=>v?segment(c,v/t,l,n(v)+' GB',hints[i]):'').join('');
+$('parts').innerHTML=list.map(([l,v,c],i)=>'<div class="row part" tabindex="0" data-head="'+l+'" data-info="'+hints[i]+'" data-extra="'+n(v)+' GB · '+n(100*v/t)+'% tổng VRAM"><span><i class="dot" style="background:'+c+'"></i>'+l+'</span><strong>'+n(v)+' GB</strong></div>').join('');
+let ok=j<=32+1e-9;put('status',ok?'Đủ · còn '+n(Math.max(0,32-j))+' GB':'Thiếu '+n(j-32)+' GB');$('status').style.color=ok?'#0a7d55':'#b45309';
+tip('jt','Cần '+n(j)+' GB, đã tính '+n(o)+' GB cho hệ thống và '+n(r*100)+'% dự phòng. Đây là dự toán bộ nhớ.');
+flag('memory',ok);
+let ms=+$('ms').value,valid=ms>0&&$('ms').validity.valid,fast=valid?ms*30<=1000*b:null;
+flag('throughput',fast);flag('overall',!ok||fast===false||stage===false?false:stage===null?null:fast);
+put('rate',valid?'≈ '+n(1000*b/ms)+' ảnh/giây':$('ms').validity.badInput||$('ms').value!==''?'Thời gian phải > 0':'');
+tip('vt',!ok?'Vượt ngân sách bộ nhớ '+n(j-32)+' GB. Thử giảm batch, số tham số hoặc số bit lưu trữ.'+(fast===false?' Thông lượng cũng dưới 30 ảnh/giây.':''):fast===null?'Bộ nhớ ước tính đủ. Chưa có số đo để kiểm tra tốc độ.':fast?'Đủ bộ nhớ theo dự toán và đạt 30 ảnh/giây theo số đo. Cần kiểm tra thêm độ trễ và mất khung hình.':'Đủ bộ nhớ nhưng tốc độ dưới 30 ảnh/giây. Cần giảm thời gian xử lý mỗi batch.');
+if(stage===false)tip('vt',(!ok?'Thiếu bộ nhớ. ':'')+(fast===false?'Thông lượng thấp. ':'')+'Tổng thời gian mô phỏng vượt giới hạn mỗi lượt tàu.');
+else if(ok&&fast!==false&&stage===null)tip('vt','Kiểm tra các giá trị phân bổ cho bốn tác vụ.');
+else if(ok&&fast&&stage)tip('vt','Đạt cả ba điều kiện theo số liệu nhập. Đây là mô phỏng, chưa xác nhận P95 thực tế.');
+tip('fh','Nhập thời gian đo để kiểm tra mục tiêu 30 ảnh/giây; kéo thanh sẽ xóa số đo cũ. Với Detection chạy một lần mỗi ảnh và các batch chạy tuần tự, thời gian xử lý trung bình không được vượt '+n(1000*b/30)+' ms/batch.'+(b>3?' Batch này cần gom nhiều chu kỳ camera, có thể tăng độ trễ.':''));
+}
+function reset(){document.querySelectorAll('input:not([type=checkbox])').forEach(e=>e.value=e.defaultValue);$('shared').checked=true;$('tm').value=$('pm').value='base';render()}
+$('ref').onclick=()=>{ref();render()};
+document.addEventListener('input',e=>{if(e.target.id==='shared')$('lat3').value=$('shared').checked?0:10;
+if(e.target.type==='range'||['pm','shared'].includes(e.target.id)||e.target.id.startsWith('prn'))$('ms').value='';render()});reset()
+function preview(id,v){
+ let fi=id==='fmt'?v:+$('fmt').value,pi=id==='par'?v:+$('par').value,bs=id==='batch'?v:+$('batch').value;
+ let pp=sizes[pi],weight=pp*bits[fi]/8;
+ let size=pp<1?n(pp*1000)+'M':n(pp)+'B';
+ if(id==='fmt')return [formats[fi]+' · '+bits[fi]+' bit',[
+ 'Số nguyên 4 bit. Tiết kiệm bộ nhớ nhất trong danh sách, cần kiểm tra sai số lượng tử hóa.',
+ 'Số nguyên 8 bit. Trọng số bằng nửa FP16, cần kiểm tra độ chính xác sau lượng tử hóa.',
+ 'Số thực 8 bit. Khả năng tăng tốc phụ thuộc phần cứng và thư viện hỗ trợ FP8.',
+ 'Số thực 16 bit có dải giá trị rộng hơn FP16, cùng dung lượng lưu trữ.',
+ 'Số thực 16 bit. Mỗi tham số chiếm 2 byte, bằng nửa dung lượng FP32.',
+ 'Số thực 32 bit. Giữ nhiều chữ số có nghĩa hơn FP16 nhưng cần gấp đôi bộ nhớ.'
+ ][fi],size+' tham số → '+n(weight)+' GB trọng số lý thuyết'];
+ if(id==='par')return [size+' · '+n(pp*1000)+' triệu tham số','Tổng trọng số học được của các nhóm model. M là triệu, B là tỷ. Tăng số tham số làm tăng bộ nhớ, tốc độ còn phụ thuộc kiến trúc.',formats[fi]+' → '+n(weight)+' GB trọng số, chưa tính bộ nhớ tạm'];
+ let m=$('sample');return ['Batch size · '+bs+' mẫu','Số mẫu xử lý trong một lượt. Các mẫu dùng chung trọng số. Batch lớn có thể tăng thời gian chờ gom ảnh.',(m.value!==''&&m.validity.valid?n(bs*(+m.value))+' GB tạm · ':'')+'Tối đa '+n(1000*bs/30)+' ms/batch để đạt 30 ảnh/giây trung bình']
+}
+function setupTips(){
+ const tip=$('tip');let active=null,timer,drag=null;
+ function close(){clearTimeout(timer);if(active)active.removeAttribute('aria-describedby');active=null;tip.classList.remove('show')}
+ function show(el,ev){
+  clearTimeout(timer);if(active!==el)close();active=el;
+  let box=el.getBoundingClientRect(),x=ev?ev.clientX:box.left+box.width/2,y=box.top,content;
+  if(el.type==='range'){
+   let lo=+el.min,hi=+el.max,selected=+el.value;
+   let v=ev&&drag!==el?Math.round(lo+Math.min(1,Math.max(0,(x-box.left-10)/(box.width-20)))*(hi-lo)):selected;
+   content=preview(el.id,v);
+   if(v!==selected)content[0]='Xem thử · '+content[0];
+   x=box.left+10+(box.width-20)*(v-lo)/(hi-lo)
+  }else content=[el.dataset.head,el.dataset.info,el.dataset.extra];
+  ['tipHead','tipText','tipExtra'].forEach((id,i)=>put(id,content[i]));
+  el.setAttribute('aria-describedby','tip');tip.classList.add('show');
+  let h=tip.offsetHeight,w=tip.offsetWidth;
+  tip.style.left=Math.max(10,Math.min(innerWidth-w-10,x-w/2))+'px';
+  tip.style.top=Math.max(8,Math.min(innerHeight-h-8,y>=h+14?y-h-11:box.bottom+11))+'px'
+ }
+ function find(t){return t.closest('input[type=range],[data-head],.ctrl label')}
+ function target(t){return t.tagName==='LABEL'&&t.htmlFor?$(t.htmlFor):t}
+ document.addEventListener('pointermove',e=>{let t=find(e.target);if(t&&e.pointerType!=='touch')show(target(t),t.tagName==='LABEL'?null:e)});
+ document.addEventListener('pointerdown',e=>{let t=find(e.target);if(!t){close();return}drag=t.type==='range'?t:null;show(target(t),t.tagName==='LABEL'?null:e)});
+ document.addEventListener('pointerout',e=>{let t=find(e.target);if(t&&!drag&&e.pointerType!=='touch'&&!t.contains(e.relatedTarget))close()});
+ document.addEventListener('pointerup',e=>{drag=null;if(e.pointerType==='touch')timer=setTimeout(close,3600)});
+ document.addEventListener('pointercancel',()=>{drag=null;close()});
+ document.addEventListener('focusin',e=>{let t=find(e.target);if(t)show(target(t));else close()});
+ document.addEventListener('focusout',close);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ document.addEventListener('input',e=>{if(e.target.type==='range')show(e.target);else close()});
+ window.addEventListener('scroll',close,{passive:true});window.addEventListener('resize',close);
+ if(window.MutationObserver)for(let id of ['overall','stage','memory','throughput']){
+ let el=$(id),old=el.textContent;
+ new MutationObserver(()=>{if(old!==el.textContent){old=el.textContent;el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse')}}).observe(el,{childList:true})
+ }
+}
+setupTips()
+</script></html>
